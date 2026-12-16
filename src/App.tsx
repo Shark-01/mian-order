@@ -6,6 +6,7 @@ import { money, pct } from './types';
 import { Stat, Empty, Modal } from './ui';
 import OrderDetail from './OrderDetail';
 import BatchesPage from './BatchesPage';
+import SpxPage from './SpxPage';
 import FinancePage from './FinancePage';
 import CustomersPage from './CustomersPage';
 import TrashModal from './TrashModal';
@@ -71,6 +72,7 @@ const nav = [
   { id: 'dashboard', label: 'Tổng quan', icon: LayoutDashboard },
   { id: 'orders', label: 'Đơn hàng', icon: ShoppingBag },
   { id: 'batches', label: 'Lô hàng về Hà Nội', icon: Package, owner: true },
+  { id: 'spx', label: 'Vận đơn SPX', icon: Truck },
   { id: 'customers', label: 'Khách hàng', icon: Users },
   { id: 'finance', label: 'Thu chi & công nợ', icon: Wallet, owner: true },
   { id: 'settings', label: 'Cài đặt', icon: Settings, owner: true },
@@ -392,7 +394,9 @@ export default function App() {
               <p>
                 {page === 'dashboard'
                   ? 'Theo dõi hoạt động kinh doanh của Mian.Order.'
-                  : 'Quản lý và theo dõi thông tin cửa hàng.'}
+                  : page === 'spx'
+                    ? 'Theo dõi vận đơn Shopee Express của các đơn giao khách.'
+                    : 'Quản lý và theo dõi thông tin cửa hàng.'}
               </p>
             </div>
             {page === 'orders' && (
@@ -542,6 +546,7 @@ export default function App() {
           {page === 'batches' && isOwner && (
             <BatchesPage batches={batches} orders={orders} reload={loadData} />
           )}
+          {page === 'spx' && <SpxPage orders={orders} isOwner={isOwner} isDemo={isDemo} />}
           {page === 'customers' && <CustomersPage orders={orders} />}
           {page === 'finance' && isOwner && <FinancePage orders={orders} isDemo={isDemo} />}
           {page === 'settings' && isOwner && (

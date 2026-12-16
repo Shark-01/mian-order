@@ -63,3 +63,24 @@ export const STATUSES = [
   'Đã hủy',
   'Đổi trả',
 ];
+
+export type SpxStatus = 'pending_pickup' | 'in_transit' | 'delivered' | 'failed' | 'returned';
+export type Shipment = {
+  id: string;
+  tracking_code: string;
+  order_id: string | null;
+  receiver_name: string | null;
+  receiver_phone: string | null;
+  status: SpxStatus;
+  cod_amount: number;
+  note: string | null;
+  delivered_at: string | null;
+  created_at: string;
+};
+export const SPX_STATUSES: { value: SpxStatus; label: string; tone: string }[] = [
+  { value: 'pending_pickup', label: 'Chờ lấy hàng', tone: 'pending' },
+  { value: 'in_transit', label: 'Đang vận chuyển', tone: 'transit' },
+  { value: 'delivered', label: 'Đã giao', tone: 'delivered' },
+  { value: 'failed', label: 'Giao thất bại', tone: 'failed' },
+  { value: 'returned', label: 'Hoàn hàng', tone: 'returned' },
+];
