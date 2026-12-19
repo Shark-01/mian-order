@@ -25,10 +25,7 @@ export type Batch = {
   total_freight: number;
   created_at: string;
 };
-export const money = (n: number) =>
-  new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(
-    n || 0,
-  );
+export const money = (n: number) => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(n || 0);
 export const pct = (n: number) => `${Math.round(n * 100)}%`;
 export type Payment = {
   id: string;
@@ -45,6 +42,7 @@ export type Financials = {
   other_cost_cny: number | null;
   exchange_rate: number | null;
   actual_cost_vnd: number | null;
+  weight_freight_vnd: number;
   allocated_inbound_freight: number;
   packaging_cost: number;
   actual_profit: number | null;

@@ -22,13 +22,12 @@ export default function OrderDetail({ order, isOwner, isDemo, close, reload, pat
   const [payAmount, setPayAmount] = useState('');
   const [payMethod, setPayMethod] = useState('Chuyển khoản');
   const [payNote, setPayNote] = useState('');
-  const [finalPrice, setFinalPrice] = useState(order.final_price == null ? '' : String(order.final_price));
-  const [f, setF] = useState({ shop: '', ship: '', other: '', rate: '', pack: '', note: '' });
+  const [f, setF] = useState({ shop: '', rate: '', wf: '', pack: '', note: '' });
   const [err, setErr] = useState('');
   const [ok, setOk] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const price = order.final_price ?? order.quoted_price;
+  const price = order.quoted_price;
   const due = Math.max(0, price - order.amount_paid);
   const over = Math.max(0, order.amount_paid - price);
   const deposit = Math.round(order.quoted_price * order.deposit_rate);
@@ -50,9 +49,8 @@ export default function OrderDetail({ order, isOwner, isDemo, close, reload, pat
         setFin(d);
         setF({
           shop: d.shop_price_cny == null ? '' : String(d.shop_price_cny),
-          ship: d.china_shipping_cny == null ? '' : String(d.china_shipping_cny),
-          other: d.other_cost_cny == null ? '' : String(d.other_cost_cny),
           rate: d.exchange_rate == null ? '' : String(d.exchange_rate),
+          wf: String(d.weight_freight_vnd ?? 0),
           pack: String(d.packaging_cost ?? 0),
           note: d.cost_note || '',
         });
@@ -133,29 +131,16 @@ export default function OrderDetail({ order, isOwner, isDemo, close, reload, pat
       reload();
     }
   }
-  async function saveFinal() {
-    const v = toNum(finalPrice);
-    if (v != null && (!Number.isFinite(v) || v < 0)) {
-      setErr('Giá chốt không hợp lệ.');
-      return;
-    }
-    await rpc(
-      'owner_set_final_price',
-      { p_order_id: order.id, p_final_price: v },
-      v == null ? 'Đã bỏ giá chốt (dùng giá báo khách).' : 'Đã chốt giá cuối cùng.',
-    );
-  }
   async function saveFin(e: FormEvent) {
     e.preventDefault();
     await rpc(
-      'owner_save_financials',
+      'owner_save_order_cost',
       {
         p_order_id: order.id,
         p_shop: toNum(f.shop),
-        p_ship: toNum(f.ship),
-        p_other: toNum(f.other),
         p_rate: toNum(f.rate),
-        p_packaging: toNum(f.pack) ?? 0,
+        p_weight_freight: Math.round(toNum(f.wf) ?? 0),
+        p_packaging: Math.round(toNum(f.pack) ?? 0),
         p_note: f.note || null,
       },
       'Đã lưu giá vốn và tính lại lãi/lỗ.',
@@ -172,12 +157,10 @@ export default function OrderDetail({ order, isOwner, isDemo, close, reload, pat
 
   const s = toNum(f.shop),
     r = toNum(f.rate);
+  const batchFreight = fin?.allocated_inbound_freight || 0;
   const costPreview =
-    s != null && r != null ? Math.round((s + (toNum(f.ship) || 0) + (toNum(f.other) || 0)) * r) : null;
-  const profitPreview =
-    costPreview == null
-      ? null
-      : price - costPreview - (fin?.allocated_inbound_freight || 0) - (toNum(f.pack) || 0);
+    s != null && r != null ? Math.round(s * r) + Math.round(toNum(f.wf) || 0) + batchFreight + Math.round(toNum(f.pack) || 0) : null;
+  const profitPreview = costPreview == null ? null : price - costPreview;
 
   return (
     <Modal wide title={`Đơn ${order.order_code}`} close={close}>
@@ -211,14 +194,10 @@ export default function OrderDetail({ order, isOwner, isDemo, close, reload, pat
         </div>
       )}
 
-      <div className="sum-row">
+      <div className="sum-row" style={{ gridTemplateColumns: `repeat(${isOwner ? 4 : 3}, minmax(0, 1fr))` }}>
         <div>
           <small className="k">Giá báo khách</small>
           <b>{money(order.quoted_price)}</b>
-        </div>
-        <div>
-          <small className="k">Giá chốt</small>
-          <b>{order.final_price == null ? 'Chưa chốt' : money(order.final_price)}</b>
         </div>
         <div>
           <small className="k">
@@ -230,11 +209,20 @@ export default function OrderDetail({ order, isOwner, isDemo, close, reload, pat
           <small className="k">Còn phải thu</small>
           <b className={due ? 'due' : 'paid'}>{money(due)}</b>
         </div>
+        {isOwner && (
+          <div>
+            <small className="k">Lãi/lỗ</small>
+            {fin?.actual_profit == null ? (
+              <b>Chưa tính</b>
+            ) : (
+              <b className={fin.actual_profit >= 0 ? 'paid' : 'due'}>{money(fin.actual_profit)}</b>
+            )}
+          </div>
+        )}
       </div>
       {over > 0 && (
         <div className="form-hint">
-          Khách đang trả dư <b>{money(over)}</b> so với giá hiện tại. Nếu muốn giữ khoản này làm doanh thu,
-          Chủ shop cập nhật giá chốt.
+          Khách đang trả dư <b>{money(over)}</b> so với giá báo khách.
         </div>
       )}
 
@@ -308,21 +296,6 @@ export default function OrderDetail({ order, isOwner, isDemo, close, reload, pat
 
       {isOwner && (
         <>
-          <h4 className="sec">Giá chốt (Chủ shop)</h4>
-          <div className="pay-form two">
-            <input
-              type="number"
-              min="0"
-              placeholder="Để trống = dùng giá báo khách"
-              value={finalPrice}
-              onChange={(e) => setFinalPrice(e.target.value)}
-            />
-            <button className="secondary" disabled={busy} onClick={saveFinal}>
-              Lưu giá chốt
-            </button>
-          </div>
-          <p className="muted">Đơn hủy: nhập giá chốt = số tiền shop giữ lại (ví dụ tiền cọc không hoàn).</p>
-
           <h4 className="sec">Giá vốn &amp; lãi/lỗ (chỉ Chủ shop)</h4>
           <form className="form-grid" onSubmit={saveFin}>
             <label>
@@ -335,30 +308,21 @@ export default function OrderDetail({ order, isOwner, isDemo, close, reload, pat
               />
             </label>
             <label>
-              Ship nội địa TQ (CNY)
-              <input
-                type="number"
-                step="0.01"
-                value={f.ship}
-                onChange={(e) => setF({ ...f, ship: e.target.value })}
-              />
-            </label>
-            <label>
-              Phí khác (CNY)
-              <input
-                type="number"
-                step="0.01"
-                value={f.other}
-                onChange={(e) => setF({ ...f, other: e.target.value })}
-              />
-            </label>
-            <label>
               Tỷ giá (VNĐ/CNY)
               <input
                 type="number"
                 step="0.01"
                 value={f.rate}
                 onChange={(e) => setF({ ...f, rate: e.target.value })}
+              />
+            </label>
+            <label>
+              Cước cân (VNĐ)
+              <input
+                type="number"
+                min="0"
+                value={f.wf}
+                onChange={(e) => setF({ ...f, wf: e.target.value })}
               />
             </label>
             <label>
@@ -370,9 +334,9 @@ export default function OrderDetail({ order, isOwner, isDemo, close, reload, pat
                 onChange={(e) => setF({ ...f, pack: e.target.value })}
               />
             </label>
-            <label>
-              Cước lô đã phân bổ
-              <input disabled value={money(fin?.allocated_inbound_freight || 0)} />
+            <label className="span-2">
+              Cước lô đã phân bổ (tự tính khi chốt lô)
+              <input disabled value={money(batchFreight)} />
             </label>
             <label className="span-2">
               Ghi chú giá vốn
@@ -389,8 +353,9 @@ export default function OrderDetail({ order, isOwner, isDemo, close, reload, pat
                 </>
               )}
               <small>
-                Lãi/lỗ = giá chốt (hoặc giá báo) − giá vốn − cước lô − đóng gói. Cước lô chỉ có sau khi chốt
-                lô. Lãi chính thức: {fin?.actual_profit == null ? 'chưa tính' : money(fin.actual_profit)}.
+                Giá vốn = giá shop × tỷ giá + cước cân + cước lô + đóng gói. Lãi/lỗ = giá báo khách − giá vốn.
+                Cước lô chỉ có sau khi chốt lô. Lãi chính thức:{' '}
+                {fin?.actual_profit == null ? 'chưa tính' : money(fin.actual_profit)}.
               </small>
             </div>
             <div className="span-2 modal-actions">

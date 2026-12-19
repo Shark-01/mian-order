@@ -169,7 +169,7 @@ export default function SpxPage({
       order_id: id,
       receiver_name: f.receiver_name || o?.customer_name || '',
       receiver_phone: f.receiver_phone || o?.customer_phone || '',
-      cod_amount: f.cod_amount || (o ? Math.max(0, (o.final_price ?? o.quoted_price) - o.amount_paid) : 0),
+      cod_amount: f.cod_amount || (o ? Math.max(0, o.quoted_price - o.amount_paid) : 0),
     }));
   }
 

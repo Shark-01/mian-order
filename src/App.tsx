@@ -7,6 +7,7 @@ import { Stat, Empty, Modal } from './ui';
 import OrderDetail from './OrderDetail';
 import BatchesPage from './BatchesPage';
 import SpxPage from './SpxPage';
+import { ZaloPayModal, ZaloPaySettings } from './ZaloPay';
 import FinancePage from './FinancePage';
 import CustomersPage from './CustomersPage';
 import TrashModal from './TrashModal';
@@ -32,6 +33,7 @@ import {
   Clock3,
   Download,
   Trash2,
+  QrCode,
 } from 'lucide-react';
 
 const demoOrders: Order[] = [
@@ -106,6 +108,7 @@ export default function App() {
   const [showBatch, setShowBatch] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [zpId, setZpId] = useState<string | null>(null);
   const [trash, setTrash] = useState<Order[]>([]);
   const [showTrash, setShowTrash] = useState(false);
   const [form, setForm] = useState({
@@ -257,7 +260,20 @@ export default function App() {
     loadData();
     return null;
   }
+  async function purgeTrash(): Promise<{ error?: string; message?: string }> {
+    if (!supabase) return { error: 'Cần kết nối Supabase.' };
+    const { data, error } = await supabase.rpc('owner_purge_trash');
+    if (error) return { error: error.message };
+    const r = (data || {}) as { deleted?: number; skipped?: number };
+    await loadData();
+    return {
+      message:
+        `Đã xóa vĩnh viễn ${r.deleted ?? 0} đơn.` +
+        (r.skipped ? ` ${r.skipped} đơn đang nằm trong lô hàng nên được giữ lại.` : ''),
+    };
+  }
   const selectedOrder = orders.find((o) => o.id === selectedId) || null;
+  const zpOrder = orders.find((o) => o.id === zpId) || null;
   const filtered = useMemo(
     () =>
       orders.filter((o) =>
@@ -271,7 +287,7 @@ export default function App() {
   const totalQuoted = orders.reduce((s, o) => s + Number(o.quoted_price || 0), 0);
   const totalPaid = orders.reduce((s, o) => s + Number(o.amount_paid || 0), 0);
   const outstanding = orders.reduce(
-    (s, o) => s + Math.max(0, Number((o.final_price ?? o.quoted_price) || 0) - Number(o.amount_paid || 0)),
+    (s, o) => s + Math.max(0, Number(o.quoted_price || 0) - Number(o.amount_paid || 0)),
     0,
   );
   if (!isDemo && !session)
@@ -381,6 +397,14 @@ export default function App() {
             <span className="live-dot"></span>
             <small>{isDemo ? 'Chế độ xem thử' : 'Đã kết nối'}</small>
             <div className="avatar top-avatar">{isOwner ? 'A' : 'NV'}</div>
+            <button
+              className="icon-btn"
+              title="Đăng xuất"
+              aria-label="Đăng xuất"
+              onClick={isDemo ? () => setNotice('Bản demo chưa có đăng nhập.') : logout}
+            >
+              <LogOut size={18} />
+            </button>
           </div>
         </header>
         <div className="content">
@@ -448,7 +472,7 @@ export default function App() {
                 <Stat
                   label="Còn phải thu"
                   value={money(outstanding)}
-                  sub="Tạm tính theo giá chốt/báo khách"
+                  sub="Theo giá báo khách"
                   icon={<Clock3 />}
                 />
               </div>
@@ -540,7 +564,7 @@ export default function App() {
                   </button>
                 )}
               </div>
-              <OrdersTable rows={filtered} onOpen={(o) => setSelectedId(o.id)} />
+              <OrdersTable rows={filtered} onOpen={(o) => setSelectedId(o.id)} onZalo={(o) => setZpId(o.id)} />
             </section>
           )}
           {page === 'batches' && isOwner && (
@@ -573,6 +597,7 @@ export default function App() {
                 </div>
                 <span className="soft-pill">Đã thống nhất</span>
               </div>
+              <ZaloPaySettings isDemo={isDemo} />
             </section>
           )}
         </div>
@@ -715,7 +740,12 @@ export default function App() {
           patchLocal={patchLocal}
         />
       )}
-      {showTrash && <TrashModal rows={trash} close={() => setShowTrash(false)} onRestore={restoreOrder} />}
+      {zpOrder && (
+        <ZaloPayModal order={zpOrder} isDemo={isDemo} close={() => setZpId(null)} onDone={loadData} />
+      )}
+      {showTrash && (
+        <TrashModal rows={trash} close={() => setShowTrash(false)} onRestore={restoreOrder} onPurge={purgeTrash} />
+      )}
     </div>
   );
 }
@@ -723,10 +753,12 @@ function OrdersTable({
   rows,
   compact = false,
   onOpen,
+  onZalo,
 }: {
   rows: Order[];
   compact?: boolean;
   onOpen?: (o: Order) => void;
+  onZalo?: (o: Order) => void;
 }) {
   if (!rows.length)
     return (
@@ -748,11 +780,12 @@ function OrdersTable({
             <th>Đã thu</th>
             <th>Còn phải thu</th>
             <th>Trạng thái</th>
+            {onZalo && <th>Thanh toán</th>}
           </tr>
         </thead>
         <tbody>
           {rows.map((o) => {
-            const due = Math.max(0, (o.final_price ?? o.quoted_price) - o.amount_paid);
+            const due = Math.max(0, o.quoted_price - o.amount_paid);
             return (
               <tr key={o.id} onClick={() => onOpen?.(o)} style={{ cursor: onOpen ? 'pointer' : undefined }}>
                 <td>
@@ -782,6 +815,21 @@ function OrdersTable({
                 <td>
                   <span className="status-pill">{o.status}</span>
                 </td>
+                {onZalo && (
+                  <td>
+                    {due > 0 && o.status !== 'Đã hủy' ? (
+                      <button
+                        className="zp-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onZalo(o);
+                        }}
+                      >
+                        <QrCode /> ZaloPay
+                      </button>
+                    ) : null}
+                  </td>
+                )}
               </tr>
             );
           })}

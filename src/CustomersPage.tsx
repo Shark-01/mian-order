@@ -22,7 +22,7 @@ export default function CustomersPage({ orders }: { orders: Order[] }) {
         due: 0,
         last: o.created_at,
       };
-      const price = o.final_price ?? o.quoted_price;
+      const price = o.quoted_price;
       c.n++;
       c.quoted += price;
       c.paid += o.amount_paid;

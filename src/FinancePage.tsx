@@ -21,12 +21,16 @@ export default function FinancePage({ orders, isDemo }: { orders: Order[]; isDem
   const rows = orders.map((o) => ({ o, f: map.get(o.id) }));
   const paid = orders.reduce((s, o) => s + Number(o.amount_paid || 0), 0);
   const receivable = orders.reduce(
-    (s, o) => s + Math.max(0, Number(o.final_price ?? o.quoted_price) - Number(o.amount_paid)),
+    (s, o) => s + Math.max(0, Number(o.quoted_price) - Number(o.amount_paid)),
     0,
   );
+  const totalCost = (f?: Financials) =>
+    f?.actual_cost_vnd == null
+      ? null
+      : Number(f.actual_cost_vnd) + Number(f.allocated_inbound_freight || 0) + Number(f.packaging_cost || 0);
   const costed = rows.filter((r) => r.f?.actual_profit != null);
   const profit = costed.reduce((s, r) => s + Number(r.f!.actual_profit), 0);
-  const cost = costed.reduce((s, r) => s + Number(r.f!.actual_cost_vnd || 0), 0);
+  const cost = costed.reduce((s, r) => s + Number(totalCost(r.f) || 0), 0);
   const missing = rows.length - costed.length;
   if (isDemo)
     return (
@@ -56,7 +60,7 @@ export default function FinancePage({ orders, isDemo }: { orders: Order[]; isDem
         <Stat
           label="Còn phải thu"
           value={money(receivable)}
-          sub="Theo giá chốt hoặc giá báo khách"
+          sub="Theo giá báo khách"
           icon={<Clock3 />}
         />
         <Stat
@@ -76,7 +80,7 @@ export default function FinancePage({ orders, isDemo }: { orders: Order[]; isDem
         <div className="panel-head">
           <div>
             <h3>Lãi/lỗ từng đơn</h3>
-            <p>Lãi/lỗ = giá chốt (hoặc báo) − giá vốn − cước lô − đóng gói</p>
+            <p>Giá vốn = giá tệ × tỷ giá + cước cân + cước lô + đóng gói · Lãi/lỗ = giá báo khách − giá vốn</p>
           </div>
           <button
             className="secondary"
@@ -86,22 +90,26 @@ export default function FinancePage({ orders, isDemo }: { orders: Order[]; isDem
                   'Mã đơn',
                   'Khách',
                   'Trạng thái',
-                  'Giá bán',
+                  'Giá báo khách',
                   'Đã thu',
-                  'Giá vốn',
+                  'Giá hàng (tệ x tỷ giá)',
+                  'Cước cân',
                   'Cước lô',
                   'Đóng gói',
+                  'Giá vốn',
                   'Lãi/lỗ',
                 ],
                 ...rows.map(({ o, f }) => [
                   o.order_code,
                   o.customer_name,
                   o.status,
-                  o.final_price ?? o.quoted_price,
+                  o.quoted_price,
                   o.amount_paid,
-                  f?.actual_cost_vnd,
+                  f?.actual_cost_vnd == null ? '' : Number(f.actual_cost_vnd) - Number(f.weight_freight_vnd || 0),
+                  f?.weight_freight_vnd,
                   f?.allocated_inbound_freight,
                   f?.packaging_cost,
+                  totalCost(f) ?? '',
                   f?.actual_profit,
                 ]),
               ])
@@ -119,11 +127,13 @@ export default function FinancePage({ orders, isDemo }: { orders: Order[]; isDem
                 <tr>
                   <th>Mã đơn</th>
                   <th>Khách</th>
-                  <th>Giá bán</th>
+                  <th>Giá báo khách</th>
                   <th>Đã thu</th>
-                  <th>Giá vốn</th>
+                  <th>Giá hàng</th>
+                  <th>Cước cân</th>
                   <th>Cước lô</th>
                   <th>Đóng gói</th>
+                  <th>Giá vốn</th>
                   <th>Lãi/lỗ</th>
                 </tr>
               </thead>
@@ -135,11 +145,17 @@ export default function FinancePage({ orders, isDemo }: { orders: Order[]; isDem
                       <small>{o.status}</small>
                     </td>
                     <td>{o.customer_name}</td>
-                    <td>{money(o.final_price ?? o.quoted_price)}</td>
+                    <td>{money(o.quoted_price)}</td>
                     <td>{money(o.amount_paid)}</td>
-                    <td>{f?.actual_cost_vnd == null ? '—' : money(f.actual_cost_vnd)}</td>
+                    <td>
+                      {f?.actual_cost_vnd == null
+                        ? '—'
+                        : money(Number(f.actual_cost_vnd) - Number(f.weight_freight_vnd || 0))}
+                    </td>
+                    <td>{money(f?.weight_freight_vnd || 0)}</td>
                     <td>{money(f?.allocated_inbound_freight || 0)}</td>
                     <td>{money(f?.packaging_cost || 0)}</td>
+                    <td>{totalCost(f) == null ? '—' : <b>{money(totalCost(f) as number)}</b>}</td>
                     <td>
                       {f?.actual_profit == null ? (
                         '—'

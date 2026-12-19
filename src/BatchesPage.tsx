@@ -270,6 +270,20 @@ function BatchDetail({
       {isOpen && (
         <div className="modal-actions" style={{ marginTop: 16 }}>
           <button
+            className="secondary danger"
+            disabled={busy}
+            onClick={async () => {
+              const msg =
+                mine.length > 0
+                  ? `Xóa lô ${batch.batch_code}? ${mine.length} đơn trong lô sẽ được đưa ra khỏi lô (đơn hàng không bị xóa).`
+                  : `Xóa lô ${batch.batch_code}?`;
+              if (!confirm(msg)) return;
+              if (await rpc('owner_delete_batch', { p_batch_id: batch.id }, 'Đã xóa lô.')) close();
+            }}
+          >
+            <Trash2 size={14} /> Xóa lô
+          </button>
+          <button
             className="primary"
             disabled={busy || mine.length === 0}
             onClick={() => {

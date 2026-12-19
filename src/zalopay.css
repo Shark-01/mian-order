@@ -1,0 +1,103 @@
+/* Thanh toán ZaloPay – bảng màu Mian.Order (hồng #a95f79, kem, chữ #3d2c33) */
+.zp { display: grid; gap: 18px; }
+.zp-summary {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+  background: #fbeff2; border-radius: 16px; padding: 14px 18px;
+}
+.zp-summary small {
+  display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #887780;
+}
+.zp-summary b { display: block; margin-top: 4px; font-size: 16px; color: #3d2c33; }
+.zp-summary .zp-paid { color: #3f9770; }
+.zp-summary .zp-due { color: #c07a4f; }
+
+.zp-body { display: grid; grid-template-columns: 250px 1fr; gap: 22px; align-items: start; }
+.zp-qr {
+  border: 1px solid #f2e9eb; border-radius: 20px; padding: 14px; background: #fff;
+  display: grid; gap: 12px; justify-items: center;
+}
+.zp-qr img { width: 100%; max-width: 220px; border-radius: 12px; display: block; }
+.zp-qr-empty {
+  width: 100%; aspect-ratio: 1; border: 1.5px dashed #e8c3ce; border-radius: 14px;
+  display: grid; place-items: center; color: #a95f79; background: #fbf8f7;
+}
+.zp-qr-empty svg { width: 44px; height: 44px; }
+.zp-qr-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+.zp-side { display: grid; gap: 14px; min-width: 0; }
+.zp-amount {
+  border: 1px solid #f2e9eb; border-radius: 18px; padding: 14px 16px; background: #fff;
+}
+.zp-amount small { color: #887780; font-size: 12px; }
+.zp-amount strong { display: block; font-size: 30px; line-height: 1.2; color: #a95f79; margin: 2px 0 10px; }
+.zp-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.zp-pill {
+  border: 0; cursor: pointer; font-family: inherit; font-weight: 600; font-size: 13px;
+  background: #f7e9ed; color: #9c536c; border-radius: 999px; padding: 7px 13px;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.zp-pill:hover { background: #f2dbe3; }
+.zp-pill:disabled { opacity: .5; cursor: not-allowed; }
+.zp-pill svg { width: 15px; height: 15px; }
+
+.zp-steps { margin: 0; padding-left: 18px; color: #887780; font-size: 13px; line-height: 1.6; }
+
+.zp-confirm {
+  border: 1px solid #f2e9eb; border-radius: 18px; padding: 14px 16px; background: #fbf8f7;
+  display: grid; gap: 10px;
+}
+.zp-confirm label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: #3d2c33; }
+.zp-check { display: flex !important; grid-template-columns: none; align-items: flex-start; gap: 10px !important; font-weight: 500 !important; }
+.zp-check input { width: 18px; height: 18px; margin-top: 2px; accent-color: #a95f79; flex: none; }
+.zp-note { font-size: 12.5px; border-radius: 10px; padding: 8px 12px; }
+.zp-note.warn { background: #fcf0df; color: #a1631f; }
+.zp-note.info { background: #f7e9ed; color: #9c536c; }
+.zp-hint { font-size: 12.5px; color: #2f7a55; min-height: 18px; }
+
+.zp-done { text-align: center; padding: 26px 10px; display: grid; gap: 10px; justify-items: center; }
+.zp-done svg { width: 46px; height: 46px; color: #3f9770; }
+.zp-done b { font-size: 18px; color: #3d2c33; }
+.zp-done p { margin: 0; color: #887780; }
+
+.zp-block { text-align: center; padding: 28px 10px; color: #887780; display: grid; gap: 8px; justify-items: center; }
+.zp-block svg { width: 40px; height: 40px; color: #a95f79; }
+.zp-block b { color: #3d2c33; }
+
+/* nút ZaloPay trong bảng đơn hàng */
+.zp-btn {
+  border: 0; cursor: pointer; font-family: inherit; font-weight: 600; font-size: 12.5px;
+  background: #f7e9ed; color: #9c536c; border-radius: 999px; padding: 6px 12px;
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+}
+.zp-btn:hover { background: #f2dbe3; }
+.zp-btn svg { width: 14px; height: 14px; }
+
+/* cài đặt */
+.zp-switch { position: relative; display: inline-block; width: 44px; height: 26px; flex: none; }
+.zp-switch input { opacity: 0; width: 0; height: 0; }
+.zp-switch span {
+  position: absolute; inset: 0; border-radius: 999px; background: #e6d9de; cursor: pointer; transition: .15s;
+}
+.zp-switch span::before {
+  content: ''; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; border-radius: 50%;
+  background: #fff; transition: .15s; box-shadow: 0 1px 3px rgba(0, 0, 0, .2);
+}
+.zp-switch input:checked + span { background: #a95f79; }
+.zp-switch input:checked + span::before { transform: translateX(18px); }
+.zp-switch input:disabled + span { opacity: .5; cursor: not-allowed; }
+.zp-set-qr { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 14px 0 4px; }
+.zp-set-qr img { width: 120px; height: 120px; object-fit: cover; border-radius: 14px; border: 1px solid #f2e9eb; }
+.zp-set-empty {
+  width: 120px; height: 120px; border-radius: 14px; border: 1.5px dashed #e8c3ce; background: #fbf8f7;
+  display: grid; place-items: center; color: #a95f79;
+}
+.zp-set-empty svg { width: 36px; height: 36px; }
+.zp-set-info { display: grid; gap: 8px; }
+.zp-set-info small { color: #887780; }
+
+@media (max-width: 720px) {
+  .zp-body { grid-template-columns: 1fr; }
+  .zp-summary { grid-template-columns: 1fr; gap: 8px; }
+  .zp-amount strong { font-size: 26px; }
+}
